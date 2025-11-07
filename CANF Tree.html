@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Chemotherapy-Associated Neurotization Failure (CANF) Risk-Based Decision Tree</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap');
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f9fafb;
+      padding: 2rem;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #app {
+      background-color: white;
+      border-radius: 1rem;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+      padding: 2rem;
+      max-width: 600px;
+      width: 100%;
+      transition: all 0.3s ease;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.8rem;
+      margin-bottom: 1.5rem;
+      color: #111827;
+    }
+
+    .question {
+      font-size: 1.2rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      color: #1f2937;
+    }
+
+    button {
+      background-color: #3b82f6;
+      color: white;
+      border: none;
+      padding: 0.6rem 1rem;
+      margin: 0.4rem 0;
+      border-radius: 0.5rem;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+      display: block;
+      width: 100%;
+      text-align: left;
+    }
+
+    button:hover {
+      background-color: #2563eb;
+    }
+
+    .result {
+      font-weight: 600;
+      font-size: 1.1rem;
+      padding: 1rem;
+      margin-top: 1.5rem;
+      border-radius: 0.5rem;
+      text-align: center;
+    }
+
+    .high { background-color: #ef4444; color: white; }
+    .moderate { background-color: #f97316; color: white; }
+    .low { background-color: #facc15; color: #111827; }
+    .none { background-color: #10b981; color: white; }
+
+    .fade-in {
+      opacity: 0;
+      animation: fadeIn 0.3s forwards;
+    }
+
+    @keyframes fadeIn {
+      to { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="app">
+  <h1 id="running-title">Chemotherapy-Associated Neurotization Failure (CANF) Risk-Based Decision Tree</h1>
+  <div id="tree-content"></div>
+</div>
+
+  <script>
+    const tree = {
+      question: "What is the planned time frame for intervention?",
+      options: {
+        "Early Intervention (<6 months)": {
+          question: "What is the status of chemotherapy treatment?",
+          options: {
+            "No chemotherapy planned": {
+              result: "No significant risk of CANF / Typical neurotization considerations",
+              className: "none"
+            },
+            "No active chemotherapy, but it is planned": {
+              question: "Will chemotherapy begin within the expected neurotization window?",
+              options: {
+                "Yes": {
+                  question: "Will the regimen include drugs associated with chemotherapy-induced peripheral neuropathy?",
+                  options: {
+                    "Yes": {
+                      question: "What is the nerve modality to be neurotized?",
+                      options: {
+                        "Motor": {
+                          question: "Will the regimen include: vincristine or vinorelbine?",
+                          options: {
+                            "Yes": {
+                              result: "High risk of CANF",
+                              className: "high"
+                            },
+                            "No": {
+                              question: "Will the regimen include: taxanes,  vindesine, nelarabine, ixapebilone, or thalidomide?",
+                              options: {
+                                "Yes": {
+                                  result: "Moderate risk of CANF",
+                                  className: "moderate"
+                                },
+                                "No": {
+                                  result: "Low/Unknown risk of CANF",
+                                  className: "low"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "Sensory": {
+                          question: "Will the regimen include: taxanes, vincristine, vinorelbine, cisplatin, oxaliplatin, bortezomib, ixabepilone, or thalidomide?",
+                          options: {
+                            "Yes": {
+                              result: "High risk of CANF",
+                              className: "high"
+                            },
+                            "No": {
+                              question: "Will the regimen include: vindesine, nelarabine, or eribulin?",
+                              options: {
+                                "Yes": {
+                                  result: "Moderate risk of CANF",
+                                  className: "moderate"
+                                },
+                                "No": {
+                                  result: "Low/Unknown risk of CANF",
+                                  className: "low"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "No": {
+                      result: "Low/Unknown risk of CANF",
+                      className: "low"
+                    }
+                  }
+                },
+                "No": {
+                  result: "No significant risk of CANF / Typical neurotization considerations",
+                  className: "none"
+                }
+              }
+            },
+            "History of prior chemotherapy": {
+              question: "Were symptoms of chemotherapy-induced peripheral neuropathy present?",
+              options: {
+                "Yes": {
+                  question: "If motor neurotization is planned: is motor neuropathy present? If sensory neurotization is planned: is sensory neuropathy present?",
+                  options: {
+                    "Yes": {
+                      result: "High risk of CANF",
+                      className: "high"
+                    },
+                    "No": {
+                      question: "Are the symptoms severe?",
+                      options: {
+                        "Yes": {
+                          result: "Moderate risk of CANF",
+                          className: "moderate"
+                        },
+                        "No": {
+                          result: "Low/Unknown risk of CANF",
+                          className: "low"
+                        }
+                      }
+                    }
+                  }
+                },
+                "No" : {
+                  result: "No significant risk of CANF / Typical neurotization considerations",
+                  className: "none"
+                }
+              }
+            },
+            "Active chemotherapy treatment": {
+              question: "Does the regimen include drugs associated with chemotherapy-induced peripheral neuropathy?",
+              options: {
+                "Yes": {
+                  question: "Are symptoms of chemotherapy-induced peripheral neuropathy present?",
+                  options: {
+                    "Yes": {
+                      question: "If motor neurotization is planned: is motor neuropathy present? If sensory neurotization is planned: is sensory neuropathy present?",
+                      options: {
+                        "Yes": {
+                          result: "High risk of CANF",
+                          className: "high"
+                        },
+                        "No": {
+                          question: "Are the symptoms severe?",
+                          options: {
+                            "Yes": {
+                              result: "High risk of CANF",
+                              className: "high"
+                            },
+                            "No": {
+                              result: "Moderate risk of CANF",
+                              className: "moderate"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "No": {
+                      question: "What is the nerve modality to be neurotized?",
+                      options: {
+                        "Motor": {
+                          question: "Does the regimen include: vincristine or vinorelbine?",
+                          options: {
+                            "Yes": {
+                              result: "High risk of CANF",
+                              className: "high"
+                            },
+                            "No": {
+                              question: "Does the regimen include: taxanes, vindesine, nelarabine, ixapebilone, or thalidomide?",
+                              options: {
+                                "Yes": {
+                                  result: "Moderate risk of CANF",
+                                  className: "moderate"
+                                },
+                                "No": {
+                                  result: "Low/Unknown risk of CANF",
+                                  className: "low"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "Sensory": {
+                          question: "Does the regimen include: taxanes, vincristine, vinorelbine, cisplatin, oxaliplatin, bortezomib, ixabepilone, or thalidomide?",
+                          options: {
+                            "Yes": {
+                              result: "High risk of CANF",
+                              className: "high"
+                            },
+                            "No": {
+                              question: "Does the regimen include: vindesine, nelarabine, or eribulin?",
+                              options: {
+                                "Yes": {
+                                  result: "Moderate risk of CANF",
+                                  className: "moderate"
+                                },
+                                "No": {
+                                  result: "Low/Unknown risk of CANF",
+                                  className: "low"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "No": {
+                    result: "Low/Unknown risk of CANF",
+                    className: "low"
+                }
+              }
+            }
+          }
+        },
+        "Late Intervention (≥6 months)": {
+          question: "What is the status of chemotherapy treatment?",
+          options: {
+            "No chemotherapy planned": {
+              result: "No significant risk of CANF / Typical neurotization considerations",
+              className: "none"
+            },
+            "No active chemotherapy, but it is planned": {
+              question: "Will chemotherapy begin within the expected neurotization window?",
+              options: {
+                "Yes": {
+                  question: "Will the regimen include drugs associated with chemotherapy-induced peripheral neuropathy?",
+                  options: {
+                    "Yes": {
+                      question: "What is the nerve modality to be neurotized?",
+                      options: {
+                        "Motor": {
+                          question: "Will the regimen include: vincristine or vinorelbine?",
+                          options: {
+                            "Yes": {
+                              result: "High risk of CANF",
+                              className: "high"
+                            },
+                            "No": {
+                              question: "Will the regimen include: taxanes,  vindesine, nelarabine, ixapebilone, or thalidomide?",
+                              options: {
+                                "Yes": {
+                                  result: "Moderate risk of CANF",
+                                  className: "moderate"
+                                },
+                                "No": {
+                                  result: "Low/Unknown risk of CANF",
+                                  className: "low"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "Sensory": {
+                          question: "Will the regimen include: taxanes, vincristine, vinorelbine, cisplatin, oxaliplatin, bortezomib, ixabepilone, or thalidomide?",
+                          options: {
+                            "Yes": {
+                              result: "High risk of CANF",
+                              className: "high"
+                            },
+                            "No": {
+                              question: "Will the regimen include: vindesine, nelarabine, or eribulin?",
+                              options: {
+                                "Yes": {
+                                  result: "Moderate risk of CANF",
+                                  className: "moderate"
+                                },
+                                "No": {
+                                  result: "Low/Unknown risk of CANF",
+                                  className: "low"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "No": {
+                      result: "Low/Unknown risk of CANF",
+                      className: "low"
+                    }
+                  }
+                },
+                "No": {
+                  result: "No significant risk of CANF / Typical neurotization considerations",
+                  className: "none"
+                }
+              }
+            },
+            "History of prior chemotherapy": {
+              question: "Were symptoms of chemotherapy-induced peripheral neuropathy present?",
+              options: {
+                "Yes": {
+                  question: "Are the persistent symptom suggestive of coasting?",
+                  options: {
+                    "Yes": {
+                      question: "If motor neurotization is planned: is motor neuropathy present? If sensory neurotization is planned: is sensory neuropathy present?",
+                      options: {
+                        "Yes": {
+                            result: "High risk of CANF",
+                            className: "high"
+                        },
+                        "No": {
+                            question: "Are the symptoms severe?",
+                            options: {
+                                "Yes": {
+                                    result: "Moderate risk of CANF",
+                                    className: "moderate"
+                                },
+                                "No": {
+                                    result: "Low/Unknown risk of CANF",
+                                    className: "low"
+                                }
+                            }
+                        },
+                      },
+                    },   
+                    "No": {
+                        result: "No significant risk of CANF / Typical neurotization considerations",
+                        className: "none"
+                    }
+                  }
+                },
+                "No" : {
+                result: "No significant risk of CANF / Typical neurotization considerations",
+                className: "none"
+                }
+              }
+            },
+            "Active chemotherapy": {
+              question: "Does the regimen include drugs associated with chemotherapy-induced peripheral neuropathy?",
+              options: {
+                "Yes": {
+                  question: "Are symptoms of chemotherapy-induced peripheral neuropathy present?",
+                  options: {
+                    "Yes": {
+                      question: "If motor neurotization is planned: is motor neuropathy present? If sensory neurotization is planned: is sensory neuropathy present?",
+                      options: {
+                        "Yes": {
+                          result: "High risk of CANF",
+                          className: "high"
+                        },
+                        "No": {
+                          question: "Are the symptoms severe?",
+                          options: {
+                            "Yes": {
+                              result: "High risk of CANF",
+                              className: "high"
+                            },
+                            "No": {
+                              question: "Is the patient on any agents in Table 1 associated with a high incidence of coasting?",
+                              options: {
+                                "Yes": {
+                                  result: "High risk of CANF",
+                                  className: "high"
+                                },
+                                "No": {
+                                  result: "Moderate risk of CANF",
+                                  className: "moderate"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "No": {
+                      result: "Low/Unknown risk of CANF",
+                      className: "low"
+                    }
+                  }
+                },
+                "No": {
+                  result: "Low/Unknown risk CANF",
+                  className: "low"
+                }
+              }
+            }
+          }
+        }
+      }
+    };
+
+    const historyStack = []; // New: track previous nodes
+
+function renderNode(node, container) {
+  container.innerHTML = "";
+  container.classList.add("fade-in");
+
+  if (node.question) {
+    const q = document.createElement("div");
+    q.className = "question";
+    q.innerText = node.question;
+    container.appendChild(q);
+
+    Object.entries(node.options).forEach(([optionText, nextNode]) => {
+      const btn = document.createElement("button");
+      btn.innerText = optionText;
+      btn.onclick = () => {
+        historyStack.push(node); // New: save current node before moving forward
+        renderNode(nextNode, container);
+      };
+      container.appendChild(btn);
+    });
+
+    if (historyStack.length > 0) {
+      const backBtn = document.createElement("button");
+      backBtn.innerText = "← Back";
+      backBtn.style.backgroundColor = "#6b7280";
+      backBtn.style.marginTop = "1rem";
+      backBtn.onclick = () => {
+        const previousNode = historyStack.pop();
+        renderNode(previousNode, container);
+      };
+      container.appendChild(backBtn);
+      // ── START OVER BUTTON ──
+const startOverBtn = document.createElement("button");
+startOverBtn.innerText = "⟲ Start Over";
+startOverBtn.style.backgroundColor = "#6b7280";
+startOverBtn.style.marginTop = "0.5rem";  // a little space under Back
+startOverBtn.onclick = () => {
+  historyStack.length = 0;             // clear the history
+  renderNode(tree, container);         // go back to the root
+};
+container.appendChild(startOverBtn);
+
+    }
+
+  } else if (node.result) {
+    const resultDiv = document.createElement("div");
+    resultDiv.className = `result ${node.className}`;
+    resultDiv.innerText = node.result;
+    container.appendChild(resultDiv);
+
+    if (historyStack.length > 0) {
+      const backBtn = document.createElement("button");
+      backBtn.innerText = "← Back";
+      backBtn.style.backgroundColor = "#6b7280";
+      backBtn.style.marginTop = "1rem";
+      backBtn.onclick = () => {
+        const previousNode = historyStack.pop();
+        renderNode(previousNode, container);
+      };
+      container.appendChild(backBtn);
+      // ── START OVER BUTTON ──
+const startOverBtn = document.createElement("button");
+startOverBtn.innerText = "⟲ Start Over";
+startOverBtn.style.backgroundColor = "#6b7280";
+startOverBtn.style.marginTop = "0.5rem";  // a little space under Back
+startOverBtn.onclick = () => {
+  historyStack.length = 0;             // clear the history
+  renderNode(tree, container);         // go back to the root
+};
+container.appendChild(startOverBtn);
+
+    }
+  }
+}
+
+  const content = document.getElementById("tree-content");
+  renderNode(tree, content);
+  </script>
+
+  <!-- Citation block placed outside the centered app container -->
+<div style="
+  width: 100%; 
+  margin-top: 6rem;  /* or your preferred spacing */
+  padding-bottom: 4rem;
+  font-size: 0.9rem; 
+  color: #4b5563; 
+  text-align: center;">
+</div>
+
+</body>
+</html>
